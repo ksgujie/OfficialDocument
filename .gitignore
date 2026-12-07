@@ -17,7 +17,7 @@ backup/
 *_backup/
 *_bak/
 
-# 公文输出与 Office/PDF 文档（保留 .doc/.docx 样本时不要强行加入版本库）
+# 文件输出与 Office/PDF 文档（保留 .doc/.docx 样本时不要强行加入版本库）
 *.doc
 *.docx
 *.dot

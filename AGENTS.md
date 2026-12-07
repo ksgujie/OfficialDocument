@@ -1,6 +1,6 @@
-# 党政机关公文自动排版引擎（AutoHotkey v2）
+# 文件排版工具（AutoHotkey v2）
 
-基于 GB/T 9704-2012 的 Word/WPS 公文自动排版工具。仓库不是常规工程：**没有构建、包管理、测试、lint 或 CI**，只有一个主脚本 `公文排版.ahk` 和配套文档；版本历史交给 Git。
+基于 GB/T 9704-2012 的 Word/WPS 文件排版工具。仓库不是常规工程：**没有构建、包管理、测试、lint 或 CI**，只有一个主脚本 `公文排版.ahk` 和配套文档；版本历史交给 Git。
 
 ## 先读这些
 
@@ -70,7 +70,7 @@ GitHub 直连经常失败（`Connection was reset` / `Failed to connect to githu
 - 子项：`Margins`、`PageNumber`、`FontScheme`、`Options`、`Profile`、`Profiles\<方案名>`、`FontSchemes\<方案名>`。
 - 当前方案参数同时写在顶层键，排版逻辑读顶层键；`Profiles` 保存整套方案。内置只读方案名为「党政机关公文格式」。
 - 导出设置：GUI「设置 → 导出当前所有设置」生成程序目录下的 `公文排版设置.reg`；换机双击导入后重启。
-- 备份默认在 `A_MyDocuments\公文自动排版文件备份`，文件名 `原名_yyyyMMdd_HHmmss.ext`；任务列表右键可恢复最近备份。
+- 备份默认在 `A_MyDocuments\文件排版备份`，文件名 `原名_yyyyMMdd_HHmmss.ext`；任务列表右键可恢复最近备份。
 
 ## 架构要点
 
@@ -91,8 +91,8 @@ GitHub 直连经常失败（`Connection was reset` / `Failed to connect to githu
 
 ## Git 状态与版本管理
 
-- 仓库已于 2026-12-02 初始化，分支 `main`；基线提交 `9aa7d2d`（v6.8.34）。
+- 仓库已于 2026-12-07 初始化，分支 `main`；首次提交 `af888ba`（v6.8.37），之后按版本继续本地提交。
 - **不再按版本另存 `.ahk`**：只改 `公文排版.ahk`，版本号写在文件头和 `APP_VERSION`；回滚用 `git revert` / `git checkout -- 公文排版.ahk`，里程碑用 `git tag`。
-- 仓库本地身份 `公文排版开发 <docformat@local>`，`core.autocrlf=false`（保证 UTF-8 无 BOM + CRLF 不被改写）；未改全局 Git 配置。
+- 仓库本地身份 `文件排版工具开发 <docformat@local>`，`core.autocrlf=false`（保证 UTF-8 无 BOM + CRLF 不被改写）；未改全局 Git 配置。
 - `.gitignore` 已排除 `*.log`、`*.reg`、`.doc/.docx`、`.pdf`、`.exe`、`~$*`、`*备份*/`、`.opencode/`；不要提交这些生成物。
 - 没有配置远程仓库；只做本地提交，push 需用户另行确认（代理规则见上）。

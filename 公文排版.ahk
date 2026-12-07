@@ -6,7 +6,7 @@
 #Warn VarUnset, Off
 
 ; =====================================================================
-; 党政机关公文自动排版引擎 (基于 GB/T 9704-2012) - V6.8.37 逐行注释版
+; 文件排版工具 (基于 GB/T 9704-2012) - V6.8.38 逐行注释版
 ;
 ; 修改记录：
 ; v6.6.1 修复页码格式
@@ -307,8 +307,15 @@
 ;           字体颜色也同步改黑。开关在“编辑方案参数 → 排版选项”，随方案保存。
 ;        4. 主送机关自定义样式补全字体字号；页脚页码颜色同样由黑色选项覆盖。
 ; =====================================================================
+; v6.8.38 1. **程序改名为“文件排版工具”**：窗口标题、关于窗口、顶部横幅、
+;           右键菜单、帮助与文档统一改名；不改源码/EXE/日志文件名、注册表路径
+;           或内置方案；保留业务规范与格式说明中必要的领域称呼。
+;        2. **右键菜单名称改为“文件自动排版”**；
+;        3. **默认备份目录名改为“文件排版备份”**：`DefaultBakDir` 指向
+;           `A_MyDocuments\文件排版备份`；已有 `BakDir` 自定义值不覆盖、不迁移。
+; =====================================================================
 ; --- 全局版本号定义 ---
-global APP_VERSION   := "6.8.37"
+global APP_VERSION   := "6.8.38"
 
 ; --- 默认国标字体名称预设 ---
 global FONT_TITLE    := "方正小标宋简体" ; 国标字体名称预设（参考值，运行时以当前字体方案为准）
@@ -386,7 +393,7 @@ global MaxHeadingLen    := 35      ; 标题最大字符数拦截阈值
 global ContextActive    := 0       ; 用户是否主动添加过右键菜单标记
 
 ; --- 备份文件存储路径 ---
-global DefaultBakDir := A_MyDocuments "\公文自动排版文件备份"
+global DefaultBakDir := A_MyDocuments "\文件排版备份"
 global BakDir        := DefaultBakDir
 
 ; --- 右下角无焦点悬浮通知框（Toast）全局控件句柄 ---
@@ -867,7 +874,7 @@ ShowGUI() {
         }
     }
 
-    mainGui := Gui("+Theme -MaximizeBox", "党政机关公文自动排版引擎 V" APP_VERSION)
+    mainGui := Gui("+Theme -MaximizeBox", "文件排版工具 V" APP_VERSION)
     mainGui.OnEvent("Close", GuiClose)
     mainGui.OnEvent("DropFiles", GuiDropFiles)
     mainGui.SetFont("s10", "Microsoft YaHei")
@@ -892,7 +899,7 @@ ShowGUI() {
 
     ; --- 顶部主横幅 ---
     mainGui.SetFont("s18 bold c0055AA")
-    mainGui.Add("Text", "x20 y15 w640 Center BackgroundTrans", "党政机关公文自动排版引擎")
+    mainGui.Add("Text", "x20 y15 w640 Center BackgroundTrans", "文件排版工具")
     mainGui.SetFont("s9 norm c666666")
     mainGui.Add("Text", "x20 y45 w640 Center BackgroundTrans", " (符合 GB/T 9704-2012 国标规范)  |  请将 Word 文件拖入下方列表")
     mainGui.SetFont("s10 c000000")
@@ -3190,14 +3197,14 @@ GetContextMenuBaseClasses() {
 RegisterDocumentContextMenu(showToast := true) {
     if (A_IsCompiled) {
         cmdPrefix := '"' . A_ScriptFullPath . '"', iconPath := A_ScriptFullPath
-    } else if FileExist(A_ScriptDir "\公文自动排版.exe") {
-        defaultExe := A_ScriptDir "\公文自动排版.exe"
+    } else if FileExist(A_ScriptDir "\公文排版.exe") {
+        defaultExe := A_ScriptDir "\公文排版.exe"
         cmdPrefix := '"' . defaultExe . '"', iconPath := defaultExe
     } else {
         cmdPrefix := '"' . A_AhkPath . '" "' . A_ScriptFullPath . '"', iconPath := A_AhkPath
     }
 
-    menuRunTitle     := "公文自动排版(&Z)"
+    menuRunTitle     := "文件自动排版"
     commandRun       := cmdPrefix . ' "%1"'
 
     hasError := false
@@ -5753,7 +5760,7 @@ ShowAboutDialog(*) {
     global mainGui, APP_VERSION
     abtGui := Gui("+Owner" mainGui.Hwnd " +ToolWindow", "请作者喝一杯咖啡")
     abtGui.SetFont("s14 bold c0055AA", "Microsoft YaHei")
-    abtGui.Add("Text", "x20 y20 w410 Center", "公文自动排版引擎")
+    abtGui.Add("Text", "x20 y20 w410 Center", "文件排版工具")
     
     abtGui.SetFont("s10 norm c000000")
     infoText := "版本：V" APP_VERSION "`n(国标 GB/T 9704-2012)`n`n"

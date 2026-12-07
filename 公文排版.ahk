@@ -6,7 +6,7 @@
 #Warn VarUnset, Off
 
 ; =====================================================================
-; 文件排版工具 (基于 GB/T 9704-2012) - V6.8.38 逐行注释版
+; 文件排版工具 (基于 GB/T 9704-2012) - V6.8.39 逐行注释版
 ;
 ; 修改记录：
 ; v6.6.1 修复页码格式
@@ -314,8 +314,18 @@
 ;        3. **默认备份目录名改为“文件排版备份”**：`DefaultBakDir` 指向
 ;           `A_MyDocuments\文件排版备份`；已有 `BakDir` 自定义值不覆盖、不迁移。
 ; =====================================================================
+; v6.8.39 1. **设置菜单新增“恢复所有设置为默认值…”**：
+;           恢复内置方案和全部方案级参数；恢复 PDF / 备份 / 备份目录；
+;           `ExportPDF=0`、`CreateBAK=1`、`BakDir=DefaultBakDir`；
+;           切换回内置只读方案“党政机关公文格式”；移除已注册的 Word/WPS 右键菜单；
+;           `ContextActive=0`；**不删除自定义方案**，不删除文档、备份、日志或已导出设置。
+;        2. **设置菜单新增“删除自定义方案…”**：删除 `Profiles` 下全部用户方案；
+;           保留内置只读方案；当前方案被删时切回内置方案；失败逐项统计。
+;        3. 两个命令先弹窗确认，建议先“导出当前所有设置”；批量排版中禁用。
+;        4. “恢复所有设置”不删除自定义方案；“删除自定义方案”不删除字体方案或其他设置。
+; =====================================================================
 ; --- 全局版本号定义 ---
-global APP_VERSION   := "6.8.38"
+global APP_VERSION   := "6.8.39"
 
 ; --- 默认国标字体名称预设 ---
 global FONT_TITLE    := "方正小标宋简体" ; 国标字体名称预设（参考值，运行时以当前字体方案为准）
@@ -885,6 +895,10 @@ ShowGUI() {
     settingsMenu := Menu()
     settingsMenu.Add("添加 Word 文件右键运行命令", (*) => RegisterDocumentContextMenu(true))
     settingsMenu.Add("删除 Word 文件右键运行命令", (*) => RemoveDocumentContextMenu())
+    settingsMenu.Add()
+    ; v6.8.39：还原全部当前设置，但不删除自定义方案；删除自定义方案是独立命令
+    settingsMenu.Add("恢复所有设置为默认值…", (*) => RestoreAllDefaults())
+    settingsMenu.Add("删除自定义方案…", (*) => DeleteCustomProfiles())
     settingsMenu.Add()
     settingsMenu.Add("导出当前所有设置 (注册表 .reg)", (*) => ExportSettingsToReg())
     mainMenu.Add("设置(&S)", settingsMenu)
@@ -3262,6 +3276,183 @@ CheckAndRepairContextMenuPath() {
     }
 }
 
+; =====================================================================
+; [设置：恢复默认值 / 删除自定义方案]
+; =====================================================================
+
+; v6.8.39 设置菜单“恢复所有设置为默认值…”。
+; 只恢复设置，不删除 `Profiles` 下任何自定义方案；删除自定义方案是另一条独立命令。
+; 先弹窗确认；建议用户先用“导出当前所有设置 (注册表 .reg)”备份。
+RestoreAllDefaults(*) {
+    global GuiBatchRunning
+    if (GuiBatchRunning) {
+        ShowFloatingToast("暂时不能还原", "请等待批量排版结束后再操作。", 3000, false)
+        return
+    }
+
+    confirmText := "将把所有当前设置恢复为初始默认值。`n`n"
+        . "• 当前方案切换为内置只读方案「党政机关公文格式」`n"
+        . "• 恢复边距、文档网格、字体字号、页码、页眉、排版选项等`n"
+        . "• PDF 副本关闭；排版前备份开启`n"
+        . "• 备份目录改回：" . DefaultBakDir . "`n"
+        . "• 移除已注册的 Word/WPS 右键菜单`n`n"
+        . "不会删除自定义方案、自定义字体方案、文档、备份、日志或已导出的设置。`n"
+        . "当前修改无法自动撤销；如需保留，请取消并先导出设置。`n`n是否继续？"
+    answer := MsgBox(confirmText, "恢复所有设置为默认值", "YesNo Icon?")
+    if (answer != "Yes")
+        return
+
+    ResetAllSettingsToDefaults()
+}
+
+; 实际重置逻辑独立出来，便于验证；不会触碰 Profiles 自定义方案内容。
+ResetAllSettingsToDefaults() {
+    global ActiveProfile, CurrentFontScheme
+    global MarginType, MarginTop, MarginBottom, MarginLeft, MarginRight
+    global CustomTop, CustomBottom, CustomLeft, CustomRight
+    global PageNumFormat, SkipSinglePageNum, GridMode, GridLines, GridChars
+    global OptProtectTable, OptPreventOrphan, OptAttachmentNewPage, OptBlackText, MaxHeadingLen
+    global HeaderMode, HeaderText, HeaderAlign, HeaderMarginTop, HeaderFont, HeaderSize, HeaderBold
+    global HeaderUnderline, HeaderKeep
+    global ExportPDF, CreateBAK, BakDir, ContextActive, DefaultBakDir
+    global editGui, mainGui, uiProfile, uiPDF, uiBAK, uiBakPath, uiSB
+    global isProgramUpdating
+
+    ; 正在编辑的方案窗口必须关闭，避免用户随后把旧值“保存”回来覆盖还原结果。
+    if (IsSet(editGui) && IsObject(editGui))
+        CloseProfileEditor()
+
+    ; ---------- 1. 全局输出、备份与右键菜单 ----------
+    ExportPDF := 0
+    CreateBAK := 1
+    BakDir := DefaultBakDir
+
+    ; 不只清空标记，也尝试删除注册表里已经写入的 DocFormatToolRun。
+    ; `RemoveDocumentContextMenu()` 自身已用 try/catch 处理个别项目受阻。
+    try RemoveDocumentContextMenu()
+    ContextActive := 0
+    SetConfigVal("Options", "ContextActive", 0)
+
+    ; ---------- 2. 恢复内置方案的所有方案级参数 ----------
+    ; `ProfileRead(内置名)` 永远返回 `GetBuiltinProfile()`，因此不会读取用户残留值。
+    ; `ApplyProfile()` 会重新应用边距、页边距、网格、字体、页码、页眉、
+    ; 排版选项、与下段同页、附件、表格保护、全部文字改黑等全部 ProfileKeys。
+    ApplyProfile(GetBuiltinProfileName(), false)
+
+    ; ---------- 3. 写入默认全局设置；ApplyProfile 不覆盖这三项 ----------
+    SetConfigVal("Options", "ExportPDF", ExportPDF)
+    SetConfigVal("Options", "CreateBAK", CreateBAK)
+    SetConfigVal("Options", "BakDir", BakDir)
+    SetConfigVal("Options", "ContextActive", ContextActive)
+    SetConfigVal("Profile", "Profile_Active", ActiveProfile)
+
+    ; ---------- 4. 刷新首页，不让事件把旧控件值写回去 ----------
+    isProgramUpdating := true
+    try {
+        if (IsObject(uiPDF))
+            uiPDF.Value := ExportPDF
+        if (IsObject(uiBAK))
+            uiBAK.Value := CreateBAK
+        if (IsObject(uiBakPath))
+            uiBakPath.Value := BakDir
+        RefreshProfileDropdown()
+        RefreshProfileInfo()
+        UpdateProfileButtons()
+        if (IsObject(uiSB))
+            uiSB.SetText(" 已恢复所有设置为默认值。")
+    } finally {
+        isProgramUpdating := false
+    }
+
+    ; uiBakPath.Change 可能已写入同样的默认目录；这里再次确保最终值正确。
+    SetConfigVal("Options", "BakDir", BakDir)
+    SetConfigVal("Options", "ExportPDF", ExportPDF)
+    SetConfigVal("Options", "CreateBAK", CreateBAK)
+
+    ShowFloatingToast("已恢复默认", "所有设置已还原；自定义方案仍保留。", 3000, true)
+}
+
+; v6.8.39 设置菜单“删除自定义方案…”。
+; “自定义方案”指 Profiles 下除内置只读方案之外的全部方案；不删除 FontSchemes。
+DeleteCustomProfiles(*) {
+    global GuiBatchRunning
+    if (GuiBatchRunning) {
+        ShowFloatingToast("暂时不能删除", "请等待批量排版结束后再操作。", 3000, false)
+        return
+    }
+
+    names := GetUserProfileNames()
+    if (names.Length == 0) {
+        ShowFloatingToast("没有自定义方案", "目前只有内置只读方案。", 2500, true)
+        return
+    }
+
+    preview := ""
+    maxPreview := Min(8, names.Length)
+    Loop maxPreview {
+        preview .= "`n• " names[A_Index]
+    }
+    if (names.Length > maxPreview)
+        preview .= "`n• ……另有 " (names.Length - maxPreview) " 个"
+
+    confirmText := "将永久删除全部自定义方案（共 " names.Length " 个）：" preview
+        . "`n`n当前方案若被删除，将切换回内置只读方案「党政机关公文格式」。"
+        . "`n不会删除内置方案、自定义字体方案、文档、备份、日志或其他设置。"
+        . "`n此操作无法自动撤销；如需保留，请取消并先导出设置。`n`n是否继续？"
+    answer := MsgBox(confirmText, "删除自定义方案", "YesNo Icon?")
+    if (answer != "Yes")
+        return
+
+    result := DeleteAllCustomProfiles()
+    if (result.failed.Length > 0) {
+        failedPreview := (result.failed[1] . (result.failed.Length > 1 ? " 等" : ""))
+        ShowFloatingToast("部分方案未能删除", "成功 " result.deleted " 个；失败 " result.failed.Length " 个；" failedPreview, 4000, false)
+    } else {
+        ShowFloatingToast("自定义方案已删除", "已删除 " result.deleted " 个；内置方案保留。", 3000, true)
+    }
+}
+
+; 实际删除逻辑独立出来，便于验证。返回 {deleted, failed, requested}。
+DeleteAllCustomProfiles() {
+    global ActiveProfile, editGui, mainGui, uiSB
+    global REG_PROFILES_PATH
+
+    names := GetUserProfileNames()
+    failed := []
+    deleted := 0
+
+    if (names.Length == 0)
+        return {deleted: 0, failed: failed, requested: 0}
+
+    ; 关闭正在编辑的自定义方案窗口，避免保存时把刚删除的旧方案重新写回。
+    if (IsSet(editGui) && IsObject(editGui))
+        CloseProfileEditor()
+
+    for name in names {
+        try {
+            RegDeleteKey(REG_PROFILES_PATH "\" name)
+            deleted += 1
+        } catch {
+            failed.Push(name)   ; 不静默吞掉失败，最终给用户统计
+        }
+    }
+
+    ; 只要当前方案不是内置只读方案，删除尝试后一律切回内置方案。
+    ; 即使某个 RegDeleteKey 失败，ApplyProfile(内置) 仍可保证当前运行参数安全。
+    if (!IsBuiltinProfile(ActiveProfile)) {
+        ActiveProfile := GetBuiltinProfileName()
+        ApplyProfile(GetBuiltinProfileName(), false)
+    } else {
+        RefreshProfileDropdown()
+        RefreshProfileInfo()
+        UpdateProfileButtons()
+    }
+    SetConfigVal("Profile", "Profile_Active", ActiveProfile)
+
+    if (IsObject(uiSB))
+        uiSB.SetText(" 已删除自定义方案；当前方案：" ActiveProfile)
+    return {deleted: deleted, failed: failed, requested: names.Length}
+}
 SaveAllCurrentSettings() {
     global ExportPDF, CreateBAK, BakDir, ActiveProfile, CurrentFontScheme
 

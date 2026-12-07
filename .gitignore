@@ -1,29 +1,42 @@
-# AutoHotkey 编译产物
+# 运行时配置与用户数据（不纳入版本库）
+config.ini
+公文排版执行日志_*.txt
+公文排版执行日志.txt
+*.reg
+*.doc
+*.docx
+*.pdf
+~$*
+
+# 编译产物、备份与临时文件
 *.exe
-*.ahk.bak
-*.tmp
 *.bak
+*.tmp
+*.7z
+*.zip
+
+# 备份/输出目录
+/备份/
+/backup/
+/输出/
+
+# AutoHotkey 编译产物
+*.ahk.bak
 *.old
 
 # 运行日志、备份和临时锁文件
 *.log
-*.reg
-~$*
 *.lnk
 *备份*/
 备份/
 Backup/
-backup/
 *_backup/
 *_bak/
 
 # 文件输出与 Office/PDF 文档（保留 .doc/.docx 样本时不要强行加入版本库）
-*.doc
-*.docx
 *.dot
 *.dotx
 *.rtf
-*.pdf
 *.xls
 *.xlsx
 *.ppt

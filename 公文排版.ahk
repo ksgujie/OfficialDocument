@@ -3529,7 +3529,7 @@ RunGUIProcessing(*) {
     SaveAllCurrentSettings()
     uiSB.SetText(" 参数已保存。正在初始化运行环境...")
     SetGUIControlsLock(false)
-    
+
     app := GetWordApplication(&appName)
     if (!app) {
         uiSB.SetText(" 运行失败：未检测到可用的 WPS 或 Microsoft Word！")
@@ -3766,7 +3766,7 @@ GetWordApplication(&appName) {
             app.Visible := false
             try app.DisplayAlerts := 0
             appName := item[2]
-            
+
             try {
                 prev_Detect := A_DetectHiddenWindows
                 DetectHiddenWindows(true)
@@ -5272,7 +5272,7 @@ FormatWordDocument(file_path, app, &err_msg := "", &warn_msg := "") {
         content.ParagraphFormat.SpaceBefore     := 0
         content.ParagraphFormat.SpaceAfter      := 0
         content.ParagraphFormat.KeepWithNext    := false
-        
+
         Loop doc.Paragraphs.Count {
             if (Mod(A_Index, 20) == 0)
                 Sleep(-1)
@@ -5956,19 +5956,19 @@ ShowAboutDialog(*) {
     abtGui := Gui("+Owner" mainGui.Hwnd " +ToolWindow", "请作者喝一杯咖啡")
     abtGui.SetFont("s14 bold c0055AA", "Microsoft YaHei")
     abtGui.Add("Text", "x20 y20 w410 Center", "文件排版工具")
-    
+
     abtGui.SetFont("s10 norm c000000")
     infoText := "版本：V" APP_VERSION "`n(国标 GB/T 9704-2012)`n`n"
              . "作者：Eyes`n"
              . "ＱＱ：28525626`n`n"
              . "如果这个小工具帮到了您，`n欢迎请作者喝杯咖啡支持一下！"
     abtGui.Add("Text", "x30 y75 w220", infoText)
-    
+
     qrBase64 := "
     (
-    
+
     )"
-    
+
     qrCodePath := Base64ToTempFile(qrBase64)
     if (qrCodePath != "" && FileExist(qrCodePath)) {
         abtGui.Add("Picture", "x260 y70 w160 h-1", qrCodePath)
@@ -5977,7 +5977,7 @@ ShowAboutDialog(*) {
         abtGui.Add("Text", "x260 y140 w160 Center", "(收款码加载失败)")
         abtGui.SetFont("s10 c000000")
     }
-    
+
     btnOK := abtGui.Add("Button", "x175 y280 w100 h32 Default", "确 定")
     CleanTempFile(*) {
         abtGui.Destroy()
@@ -5992,7 +5992,7 @@ ShowAboutDialog(*) {
 
 Base64ToTempFile(base64Str) {
     tempPath := A_Temp "\DocFormatTool_QRCode_" A_TickCount ".jpg"
-    base64Str := RegExReplace(base64Str, "\s") 
+    base64Str := RegExReplace(base64Str, "\s")
     if (base64Str == "")
         return ""
     size := 0

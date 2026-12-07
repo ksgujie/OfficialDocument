@@ -6,7 +6,7 @@
 #Warn VarUnset, Off
 
 ; =====================================================================
-; 文件排版工具 (基于 GB/T 9704-2012) - V6.8.40 逐行注释版
+; 文件排版工具 (基于 GB/T 9704-2012) - V6.8.41 逐行注释版
 ;
 ; 修改记录：
 ; v6.6.1 修复页码格式
@@ -328,8 +328,14 @@
 ;           `文件自动排版（&z）`；Windows 将 `&z` 解析为 `Z`，
 ;           右键菜单打开后按 `Z` 触发；全角括号保留；不注册系统全局热键。
 ; =====================================================================
+; v6.8.41 1. **右键菜单名称改为 `文件自动排版(&Z)`**：ASCII 括号，`&Z` 加速键 `Z` 保留；
+;        2. **本机第一次运行默认添加 Word 文件右键菜单**：仅当 `ContextActive` 键不存在时
+;           调用 `RegisterDocumentContextMenu(false)`；已有 `ContextActive=0`（用户主动关闭）
+;           或 `ContextActive=1`（已注册）都不强制改写；首次注册范围沿用 `.doc` / `.docx`
+;           与 Word/WPS 文档类型；不重复注册；不把“恢复所有设置为默认值”误触发。
+; =====================================================================
 ; --- 全局版本号定义 ---
-global APP_VERSION   := "6.8.40"
+global APP_VERSION   := "6.8.41"
 
 ; --- 默认国标字体名称预设 ---
 global FONT_TITLE    := "方正小标宋简体" ; 国标字体名称预设（参考值，运行时以当前字体方案为准）
@@ -404,7 +410,7 @@ global OptBlackText     := 1
 global gAttachSectionIndex := 0    ; v6.8.15：附件另起一页时，附件所在节的节号，用于在 SetPageNumbers 强制页码从 1 开始
 global wdSectionBreakNextPage := 2 ; Word WdSectionBreak 枚举：wdSectionBreakNextPage = 2（在当前位置下一页开始新节）
 global MaxHeadingLen    := 35      ; 标题最大字符数拦截阈值
-global ContextActive    := 0       ; 用户是否主动添加过右键菜单标记
+global ContextActive    := 0       ; 右键菜单是否已注册；本机首次运行自动注册
 
 ; --- 备份文件存储路径 ---
 global DefaultBakDir := A_MyDocuments "\文件排版备份"
@@ -3172,7 +3178,27 @@ LoadSettings() {
     global OptAttachmentNewPage := GetConfigVal("Options", "OptAttachmentNewPage", 1)
     global OptBlackText := GetConfigVal("Options", "OptBlackText", 1)
     global MaxHeadingLen := Integer(GetConfigVal("Options", "MaxHeadingLen", 35))
-    global ContextActive := Integer(GetConfigVal("Options", "ContextActive", 0))
+    global ContextActive, REG_PATH
+
+    ; v6.8.41：本机第一次运行时，默认添加 Word 文件右键菜单。
+    ; 只检测 `ContextActive` 键是否存在，不能把“键不存在”和“用户主动设为 0”混为一谈：
+    ;   · 键不存在      → 首次运行，调用 RegisterDocumentContextMenu(false)；
+    ;   · ContextActive=0 → 用户曾关闭/还原，尊重选择，不自动重新添加；
+    ;   · ContextActive=1 → 保持已注册，后续 CheckAndRepairContextMenuPath() 负责修复路径。
+    contextActiveFound := false
+    try {
+        RegRead(REG_PATH, "ContextActive")
+        contextActiveFound := true
+    } catch {
+        ; 键读取失败通常就是首次运行没有此值；后面走默认注册。
+    }
+
+    if (contextActiveFound) {
+        ContextActive := Integer(GetConfigVal("Options", "ContextActive", 0))
+    } else {
+        ContextActive := 0
+        RegisterDocumentContextMenu(false)   ; 成功尝试后此函数自己写 ContextActive=1
+    }
 
     if (MaxHeadingLen == 50) {
         MaxHeadingLen := 35
@@ -3222,7 +3248,7 @@ RegisterDocumentContextMenu(showToast := true) {
         cmdPrefix := '"' . A_AhkPath . '" "' . A_ScriptFullPath . '"', iconPath := A_AhkPath
     }
 
-    menuRunTitle     := "文件自动排版（&z）"
+    menuRunTitle     := "文件自动排版(&Z)"
     commandRun       := cmdPrefix . ' "%1"'
 
     hasError := false

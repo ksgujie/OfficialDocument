@@ -1,0 +1,37 @@
+# AutoHotkey 编译产物
+*.exe
+*.ahk.bak
+*.tmp
+*.bak
+*.old
+
+# 运行日志、备份和临时锁文件
+*.log
+*.reg
+~$*
+*.lnk
+*备份*/
+备份/
+Backup/
+backup/
+*_backup/
+*_bak/
+
+# 公文输出与 Office/PDF 文档（保留 .doc/.docx 样本时不要强行加入版本库）
+*.doc
+*.docx
+*.dot
+*.dotx
+*.rtf
+*.pdf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+
+# 本机/工具状态
+.opencode/
+.idea/
+.vscode/
+.obsidian/
+__pycache__/

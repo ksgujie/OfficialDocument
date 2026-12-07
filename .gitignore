@@ -35,3 +35,11 @@ backup/
 .vscode/
 .obsidian/
 __pycache__/
+
+# 本地 GitHub token / 密钥文件
+gh_token.txt
+*_token.txt
+*_token
+token.txt
+.env
+.env.*
